@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Amazon Segment Performance Dashboard</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1b1f24;--mu:#667085;--bd:#e4e7ec;--na:#2563eb;--in:#f59e0b;--aws:#0f766e;--neg:#b42318;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1318;--card:#171c23;--tx:#e8ebef;--mu:#98a2b3;--bd:#2a313b;--na:#60a5fa;--in:#fbbf24;--aws:#2dd4bf;--neg:#f97066;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1318;--card:#171c23;--tx:#e8ebef;--mu:#98a2b3;--bd:#2a313b;--na:#60a5fa;--in:#fbbf24;--aws:#2dd4bf;--neg:#f97066;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:1.6rem;margin:0 0 4px}
+h2{font-size:1.05rem;margin:0 0 2px}
+.sub,.note{color:var(--mu);font-size:.85rem}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:14px 0}
+.bar label{font-size:.85rem;color:var(--mu)}
+select,button{font:inherit;padding:6px 10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;cursor:pointer}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:16px}
+.kpi,.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px}
+.kpi b{display:block;font-size:1.5rem}
+.kpi span{color:var(--mu);font-size:.8rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:14px}
+.card{overflow-x:auto}
+.legend{display:flex;gap:12px;font-size:.8rem;color:var(--mu);margin:6px 0}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+svg text{fill:var(--mu);font-size:11px}
+.hb{display:grid;grid-template-columns:110px 1fr 56px;gap:8px;align-items:center;margin:7px 0;font-size:.85rem}
+.hb div.t{background:var(--bd);border-radius:5px;height:14px}
+.hb div.t div{height:14px;border-radius:5px}
+table{border-collapse:collapse;width:100%;font-size:.85rem}
+th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--bd)}
+th:first-child,td:first-child{text-align:left}
+tr.dim{opacity:.4}
+ul{padding-left:18px;margin:6px 0}
+section{margin-top:18px}
+</style>
+</head>
+<body>
+<main>
+<h1>Amazon Segment Performance Dashboard</h1>
+<div class="sub">Source: Amazon.com, Inc. annual and Q4 2025 earnings releases · FY2021–FY2025 · US$ billions</div>
+
+<div class="bar">
+<label>Segment <select id="seg"><option value="all">All segments</option><option value="na">North America</option><option value="in">International</option><option value="aws">AWS</option></select></label>
+<label>Measure <select id="mea"><option value="s">Net sales</option><option value="o">Operating income</option></select></label>
+<button id="th" type="button">Toggle theme</button>
+</div>
+
+<div class="kpis">
+<div class="kpi"><b>$716.9B</b><span>FY2025 net sales (+12%)</span></div>
+<div class="kpi"><b>$80.0B</b><span>FY2025 operating income</span></div>
+<div class="kpi"><b>$77.7B</b><span>FY2025 net income</span></div>
+<div class="kpi"><b>57%</b><span>Share of operating income from AWS</span></div>
+</div>
+
+<div class="grid">
+<div class="card"><h2>How big is each segment?</h2><div class="note" id="t1"></div><div class="legend" id="lg"></div><div id="c1"></div></div>
+<div class="card"><h2>Net sales growth year over year</h2><div class="note">Percent change in net sales for the selected segment</div><div id="c2"></div></div>
+<div class="card"><h2>Share of sales vs share of profit</h2><div class="note">FY2025 share of company total (%)</div><div id="c3"></div></div>
+<div class="card"><h2>Operating margin by segment</h2><div class="note">FY2025 operating income as % of net sales</div><div id="c4"></div></div>
+</div>
+
+<section class="card"><h2>Segment profile</h2><div class="note">FY2025, sorted by net sales. Rows dim when a segment filter is active.</div>
+<table><thead><tr><th>Segment</th><th>Sales ($B)</th><th>Op. income ($B)</th><th>Margin</th><th>Sales CAGR 2021–25</th></tr></thead><tbody id="tb"></tbody></table></section>
+
+<section class="card"><h2>Key insights</h2><ul>
+<li>North America is the largest segment at $426.3B (59.5% of sales), but earns a thin 6.9% operating margin.</li>
+<li>AWS is only 17.9% of sales yet produced $45.6B, or 57%, of the company’s $80.0B operating income, at a 35.4% margin.</li>
+<li>AWS growth re-accelerated to 24% in Q4 2025, its fastest in 13 quarters, while International swung from a $7.7B loss in 2022 to a $4.7B profit in 2025.</li>
+<li>Free cash flow fell to $11.2B in 2025 from $38.2B, as heavy AI investment lifted capital spending; Amazon guided to about $200B of capex in 2026.</li>
+</ul></section>
+
+<section class="card"><h2>Limitations and next steps</h2><ul>
+<li>FY2024–FY2025 figures come from Amazon’s earnings releases; FY2021–FY2023 segment figures are from annual reports and rounded, so verify against the 10-K before reuse.</li>
+<li>Segments are Amazon’s own reporting lines and mix very different businesses (retail, advertising, subscriptions, cloud).</li>
+<li>Q4 2025 operating income included $2.4B of one-off charges; underlying profit would have been $27.4B for the quarter.</li>
+<li>Next steps: add advertising and subscription revenue lines, quarterly trends, and 2026 results as they are reported.</li>
+</ul></section>
+</main>
+
+<script>
+var Y=["2021","2022","2023","2024","2025"];
+var D={
+ na:{n:"North America",c:"var(--na)",s:[279.8,315.9,352.8,387.5,426.3],o:[7.3,-2.8,14.9,25.0,29.6]},
+ in:{n:"International",c:"var(--in)",s:[127.8,118.0,131.2,142.9,161.9],o:[-0.9,-7.7,-2.7,3.8,4.7]},
+ aws:{n:"AWS",c:"var(--aws)",s:[62.2,80.1,90.8,107.6,128.7],o:[18.5,22.8,24.6,39.8,45.6]}
+};
+var K=["na","in","aws"];
+var seg=document.getElementById("seg"),mea=document.getElementById("mea");
+function f1(v){return (v<0?"−":"")+Math.abs(v).toFixed(1)}
+function sv(keys,m){
+ var W=620,H=250,L=40,B=26,T=14,all=[];
+ keys.forEach(function(k){all=all.concat(D[k][m])});
+ var mx=Math.max.apply(null,all.concat([0])),mn=Math.min.apply(null,all.concat([0]));
+ var span=(mx-mn)||1,pad=span*0.08;mx+=pad;if(mn<0)mn-=pad;span=mx-mn;
+ var y=function(v){return T+(mx-v)/span*(H-T-B)};
+ var o='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Bar chart">';
+ for(var i=0;i<=4;i++){var gv=mn+span*i/4,gy=y(gv);
+  o+='<line x1="'+L+'" x2="'+W+'" y1="'+gy+'" y2="'+gy+'" stroke="var(--bd)"/><text x="'+(L-5)+'" y="'+(gy+4)+'" text-anchor="end">'+Math.round(gv)+'</text>';}
+ var gw=(W-L)/Y.length,bw=Math.min(34,(gw-14)/keys.length);
+ Y.forEach(function(yr,i){
+  var x0=L+i*gw+(gw-bw*keys.length)/2;
+  keys.forEach(function(k,j){
+   var v=D[k][m][i],yy=y(Math.max(v,0)),h=Math.abs(y(v)-y(0));
+   o+='<rect x="'+(x0+j*bw)+'" y="'+yy+'" width="'+(bw-2)+'" height="'+Math.max(h,1)+'" rx="2" fill="'+D[k].c+'"><title>'+D[k].n+' '+yr+': $'+f1(v)+'B</title></rect>';
+   if(keys.length==1)o+='<text x="'+(x0+bw/2-1)+'" y="'+(v<0?y(v)+12:yy-4)+'" text-anchor="middle">'+f1(v)+'</text>';
+  });
+  o+='<text x="'+(L+i*gw+gw/2)+'" y="'+(H-8)+'" text-anchor="middle">FY'+yr+'</text>';
+ });
+ return o+'</svg>';
+}
+function growth(keys){
+ var tot=Y.map(function(_,i){return keys.reduce(function(a,k){return a+D[k].s[i]},0)});
+ var g=[];for(var i=1;i<tot.length;i++)g.push((tot[i]/tot[i-1]-1)*100);
+ var mx=Math.max.apply(null,g.map(Math.abs).concat([5])),o="";
+ g.forEach(function(v,i){
+  var c=v<0?"var(--neg)":(keys.length==1?D[keys[0]].c:"var(--tx)");
+  o+='<div class="hb"><span>FY'+Y[i+1]+'</span><div class="t"><div style="width:'+(Math.abs(v)/mx*100)+'%;background:'+c+'"></div></div><span>'+(v<0?"−":"+")+Math.abs(v).toFixed(1)+'%</span></div>';
+ });
+ return o;
+}
+function hbars(items,max){
+ return items.map(function(it){return '<div class="hb"><span>'+it[0]+'</span><div class="t"><div style="width:'+(it[1]/max*100)+'%;background:'+it[2]+'"></div></div><span>'+it[1].toFixed(1)+'%</span></div>'}).join("");
+}
+function render(){
+ var s=seg.value,m=mea.value,keys=s=="all"?K:[s];
+ document.getElementById("t1").textContent=(m=="s"?"Net sales":"Operating income")+" by fiscal year ($ billions)";
+ document.getElementById("lg").innerHTML=keys.map(function(k){return '<span><i style="background:'+D[k].c+'"></i>'+D[k].n+'</span>'}).join("");
+ document.getElementById("c1").innerHTML=sv(keys,m);
+ document.getElementById("c2").innerHTML=growth(keys);
+ var ts=0,to=0;K.forEach(function(k){ts+=D[k].s[4];to+=D[k].o[4]});
+ document.getElementById("c3").innerHTML=
+  '<div class="note">Net sales</div>'+hbars(K.map(function(k){return [D[k].n,D[k].s[4]/ts*100,D[k].c]}),100)+
+  '<div class="note" style="margin-top:10px">Operating income</div>'+hbars(K.map(function(k){return [D[k].n,D[k].o[4]/to*100,D[k].c]}),100);
+ document.getElementById("c4").innerHTML=hbars(K.map(function(k){return [D[k].n,D[k].o[4]/D[k].s[4]*100,D[k].c]}).concat([["Company",to/ts*100,"var(--mu)"]]),40);
+ var rows=K.slice().sort(function(a,b){return D[b].s[4]-D[a].s[4]});
+ document.getElementById("tb").innerHTML=rows.map(function(k){var d=D[k];
+  return '<tr class="'+(s!="all"&&s!=k?"dim":"")+'"><td>'+d.n+'</td><td>'+f1(d.s[4])+'</td><td>'+f1(d.o[4])+'</td><td>'+(d.o[4]/d.s[4]*100).toFixed(1)+'%</td><td>'+((Math.pow(d.s[4]/d.s[0],0.25)-1)*100).toFixed(1)+'%</td></tr>'}).join("");
+}
+seg.onchange=mea.onchange=render;
+document.getElementById("th").onclick=function(){
+ var r=document.documentElement,dark=r.getAttribute("data-theme")?r.getAttribute("data-theme")=="dark":matchMedia("(prefers-color-scheme:dark)").matches;
+ r.setAttribute("data-theme",dark?"light":"dark");
+};
+render();
+</script>
+</body>
+</html>
